@@ -5,6 +5,8 @@ add_compile_options(-std=c++14)
 
 find_package(catkin REQUIRED COMPONENTS
   indooruav_msgs
+  indooruav_localize
+  indooruav_waypoint
   roscpp
   roslib
   std_msgs
@@ -36,7 +38,7 @@ generate_messages(
 
 catkin_package(
   INCLUDE_DIRS include
-  CATKIN_DEPENDS indooruav_msgs roscpp roslib std_msgs std_srvs sensor_msgs geometry_msgs nav_msgs tf message_runtime
+  CATKIN_DEPENDS indooruav_msgs indooruav_localize roscpp roslib std_msgs std_srvs sensor_msgs geometry_msgs nav_msgs tf message_runtime
 )
 
 include_directories(

@@ -1437,9 +1437,12 @@ void HttpClient::RunPostLandWorkflow() {
     system("pkill -f bringup_mission 2>/dev/null");
     ROS_INFO("[Shutdown] mission/landing stopped");
 
-    // 3. 关闭航线跟踪节点
-    system("rosnode kill /waypoint_tracker_node 2>/dev/null");
-    ROS_INFO("[Shutdown] waypoint tracker stopped");
+    // 3. Tracker 是本次巡检 launch 的必需节点，退出时由 roslaunch 关闭同组避障节点。
+    if (system("rosnode kill /waypoint_tracker_node 2>/dev/null") == 0) {
+        ROS_INFO("[Shutdown] requested shutdown of the waypoint tracker launch");
+    } else {
+        ROS_WARN("[Shutdown] could not request shutdown of /waypoint_tracker_node");
+    }
 
     // 4. [已禁用] 实物控制节点由外部管理，关闭时不自动关闭
     // system("rosnode kill /controller_hardware 2>/dev/null");
@@ -1461,9 +1464,8 @@ void HttpClient::RunPostLandWorkflow() {
     system("pkill -f bringup_localize.sh 2>/dev/null");
     system("pkill -f bringup_indooruav_core.sh 2>/dev/null");
     // system("pkill -f bringup_controller_hardware.sh 2>/dev/null");  // 实物控制节点由外部管理，不在此关闭
-    system("pkill -f bringup_waypoint_tracker.sh 2>/dev/null");
     system("pkill -f msg_MID360.launch 2>/dev/null");
-    ROS_INFO("[Shutdown] all nodes stopped");
+    ROS_INFO("[Shutdown] patrol shutdown commands finished");
 
     ROS_INFO("Post-land workflow finished for detectTimeCur=%s", detect_time_cur.c_str());
 }

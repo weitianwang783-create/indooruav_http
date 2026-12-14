@@ -9,6 +9,9 @@
 
   <buildtool_depend>catkin</buildtool_depend>
   <build_depend>indooruav_msgs</build_depend>
+  <depend>indooruav_waypoint</depend>
+  <depend>indooruav_localize</depend>
+  <exec_depend>indooruav_avoidance</exec_depend>
   <build_depend>roscpp</build_depend>
   <build_depend>roslib</build_depend>
   <build_depend>std_msgs</build_depend>
