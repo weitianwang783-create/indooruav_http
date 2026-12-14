@@ -1139,7 +1139,9 @@ airline->airline_map = "/P_P/" + basename + ".png";
             waypoint.waypointx = node["x"].as<double>();
             waypoint.waypointy = node["y"].as<double>();
             waypoint.waypointz = node["z"].as<double>();
-            waypoint.angle = node["yaw_deg"].as<double>();
+            // waypointList.angle 上报云台俯仰角，与 /pointAngleSet 写入的 gimbal_pitch
+            // 保持同一语义；航点未配置 gimbal_pitch 时上报 0.0
+            waypoint.angle = node["gimbal_pitch"] ? node["gimbal_pitch"].as<double>() : 0.0;
             waypoint.distance = 0.0;
             // 按 stop=true 的索引顺序填充 px,py
             {
