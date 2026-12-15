@@ -79,8 +79,12 @@ std::string ForwardPauseLaunchArgs(bool* detour_requested) {
         return {};
     }
 
+    const auto scan_ascent = config["detour_scan_ascent"];
+    const bool continuous_ascent = modes["climb"].as<std::string>() == "stage_avoidance" &&
+        scan_ascent && scan_ascent.as<bool>();
     *detour_requested = stage_avoidance_requested;
     return std::string(" forward_detour_enabled:=") + (stage_avoidance_requested ? "true" : "false") +
+           " detour_scan_ascent:=" + (continuous_ascent ? "true" : "false") +
            " " + ShellQuote("forward_obstacle_pause_config:=" + config_path) +
            " " + ShellQuote("forward_pause_cloud_frame:=" + config["cloud_frame"].as<std::string>("")) +
            " forward_pause_source_ros_clock:=" +

@@ -60,15 +60,23 @@ with tempfile.TemporaryDirectory(prefix='http-detour-test-') as tmp:
   - {x: 1, y: 0, z: 0, yaw_deg: 0}
 '''
     route.write_text(valid_route)
-    def run(modes):
+    def run(modes, scan_ascent=None):
         config.write_text('forward_pause_modes:\n'+''.join('  '+key+': "'+value+'"\n' for key,value in modes.items())+
-                          "cloud_frame: \"frame with ' quote\"\nsource_clock_confirmed: true\n")
+                          "cloud_frame: \"frame with ' quote\"\nsource_clock_confirmed: true\n"+
+                          (f"detour_scan_ascent: {str(scan_ascent).lower()}\n" if scan_ascent is not None else ""))
         return subprocess.run([str(binary), str(folder)], text=True, capture_output=True)
     stage_only = {'climb':'stage_avoidance', 'roof_cruise':'off', 'descend':'off'}
     result = run(stage_only)
     assert result.returncode == 0 and 'forward_detour_enabled:=true' in result.stdout, result
     assert 'forward_obstacle_pause_config:=' in result.stdout, 'stage-only must retain detector launch/config'
     assert 'forward_pause_source_ros_clock:=true' in result.stdout
+    assert 'detour_scan_ascent:=false' in result.stdout, 'missing shared switch keeps legacy climb'
+    result = run(stage_only, scan_ascent=True)
+    assert result.returncode == 0 and 'detour_scan_ascent:=true' in result.stdout, result
+    result = run(stage_only, scan_ascent=False)
+    assert result.returncode == 0 and 'detour_scan_ascent:=false' in result.stdout, result
+    result = run({'climb':'off', 'roof_cruise':'stage_avoidance', 'descend':'off'}, scan_ascent=True)
+    assert result.returncode == 0 and 'detour_scan_ascent:=false' in result.stdout, result
     assert "'\\''" in result.stdout, 'shell arguments must quote embedded apostrophes'
     result = run({'climb':'off', 'roof_cruise':'hover_only', 'descend':'off'})
     assert result.returncode == 0 and 'forward_detour_enabled:=false' in result.stdout
