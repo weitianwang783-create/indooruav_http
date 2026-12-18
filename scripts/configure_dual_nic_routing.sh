@@ -139,8 +139,9 @@ if [[ -n "$RADAR_IP" ]]; then
   ip route replace "${RADAR_IP}/32" dev "$ETH_IFACE" scope link src "$ETH_IP" metric 50
 fi
 
-# Rebuild policy routing tables.
-ip route flush table "$WLAN_TABLE"
+# Rebuild policy routing tables. A custom table that was never populated does
+# not exist yet, so flushing it returns "FIB table does not exist" — ignore it.
+ip route flush table "$WLAN_TABLE" 2>/dev/null || true
 if [[ -n "$WLAN_CIDR" ]]; then
   ip route add "$WLAN_NET" dev "$WLAN_IFACE" scope link src "$WLAN_IP" table "$WLAN_TABLE"
 fi
@@ -148,7 +149,7 @@ if [[ "$WLAN_ONLINE" == "1" ]]; then
   ip route add default via "$WLAN_GW" dev "$WLAN_IFACE" table "$WLAN_TABLE"
 fi
 
-ip route flush table "$ETH_TABLE"
+ip route flush table "$ETH_TABLE" 2>/dev/null || true
 ip route add "$ETH_NET" dev "$ETH_IFACE" scope link src "$ETH_IP" table "$ETH_TABLE"
 if [[ -n "$RADAR_IP" ]]; then
   ip route add "${RADAR_IP}/32" dev "$ETH_IFACE" scope link src "$ETH_IP" table "$ETH_TABLE"

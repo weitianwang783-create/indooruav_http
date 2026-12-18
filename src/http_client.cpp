@@ -1437,12 +1437,19 @@ void HttpClient::RunPostLandWorkflow() {
     system("pkill -f bringup_mission 2>/dev/null");
     ROS_INFO("[Shutdown] mission/landing stopped");
 
-    // 3. Tracker 是本次巡检 launch 的必需节点，退出时由 roslaunch 关闭同组避障节点。
+    // 3. Tracker 是本次巡检 launch 的必需节点；避障节点已拆到独立 launch
+    //    （日志写入 indooruav_core/log/bringup_avoidance），需一并关闭。
     if (system("rosnode kill /waypoint_tracker_node 2>/dev/null") == 0) {
         ROS_INFO("[Shutdown] requested shutdown of the waypoint tracker launch");
     } else {
         ROS_WARN("[Shutdown] could not request shutdown of /waypoint_tracker_node");
     }
+    system("rosnode kill /forward_obstacle_pause 2>/dev/null");
+    system("rosnode kill /livox_observation 2>/dev/null");
+    system("rosnode kill /body_to_livox_frame 2>/dev/null");
+    system("pkill -f bringup_avoidance.launch 2>/dev/null");
+    system("pkill -f bringup_avoidance.sh 2>/dev/null");
+    ROS_INFO("[Shutdown] avoidance nodes stopped");
 
     // 4. [已禁用] 实物控制节点由外部管理，关闭时不自动关闭
     // system("rosnode kill /controller_hardware 2>/dev/null");
