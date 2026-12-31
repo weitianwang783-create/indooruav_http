@@ -2,3 +2,12 @@
 local_port: 21234
 # command_service_wait_timeout_sec: 1.0
 # command_mode_1_service: indooruav_core/state_machine_event/takeoff_command
+
+# 首次重定位必须成功。容忍范围内的波动只暂停累计，恢复前不放行。
+takeoff_check_icp_stability: false  # 10 秒内第 2 次匹配失败重置
+takeoff_check_icp_timeout: false    # 超过 2.5 秒无新成功匹配重置
+takeoff_check_lidar_queue: true     # 积压 >=2 帧或连续 3 帧积压重置
+takeoff_check_interval_s: 0.1
+takeoff_stable_s: 10.0
+takeoff_max_delay_ms: 200.0
+takeoff_timeout_s: 120.0

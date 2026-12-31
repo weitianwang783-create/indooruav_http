@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstdlib>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -13,6 +14,7 @@
 #include <nav_msgs/Odometry.h>
 #include <ros/package.h>
 #include <ros/ros.h>
+#include <std_msgs/Float32MultiArray.h>
 #include <std_msgs/String.h>
 #include <std_srvs/Empty.h>
 #include <yaml-cpp/yaml.h>
@@ -41,7 +43,11 @@ private:
 	void StateCallback(const std_msgs::String::ConstPtr& msg);
 	void LocalizationCallback(const nav_msgs::Odometry::ConstPtr& msg);
 	bool LaunchNodesForTakeoff();
-	void DelayedTakeoffCommand(const ros::TimerEvent& event);
+	void DiagnosticCallback(const std_msgs::Float32MultiArray::ConstPtr& msg);
+	void CheckTakeoff(const ros::SteadyTimerEvent&);
+	bool LocalizationReady(ros::SteadyTime now) const;
+	bool StableEnough(ros::SteadyTime now) const;
+	bool Expired(ros::SteadyTime now) const;
 
 	bool CallCommandService(int command_mode);
 	bool GetIntParam(const httplib::Request& req, const std::string& key, int* value) const;
@@ -67,7 +73,20 @@ private:
 	std::unordered_map<int, ros::ServiceClient> command_clients_;
 	double command_service_wait_timeout_sec_ = 1.0;
 
-	ros::Timer takeoff_timer_;
+	ros::SteadyTimer takeoff_timer_;
+	ros::Subscriber diagnostic_sub_;
+	ros::SteadyTime requested_, stable_since_, diagnostic_received_, check_started_;
+	enum class CheckResult { Unlocalized, Waiting, Ready };
+	std::future<CheckResult> reloc_check_;
+	bool check_icp_stability_, check_icp_timeout_, check_lidar_queue_;
+	struct {
+		ros::SteadyTime paused_since, last_success, last_failure;
+		float successes = -1, failures = -1;
+		bool waiting_for_match = false;
+		int queued_frames = 0, weak_frames = 0;
+	} diagnostic_;
+	double check_interval_s_, stable_s_, timeout_s_, max_delay_ms_;
+	double odometry_timeout_s_ = 0.2;
 	bool takeoff_pending_ = false;
 	bool forward_pause_requested_ = false;
 	bool forward_detour_requested_ = false;
